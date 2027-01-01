@@ -540,6 +540,7 @@
       <div class="pill-bar" id="groupByBar">
         <button class="pill active" data-group="tipo">Por estación</button>
         <button class="pill" data-group="estado">Por estado</button>
+        <button class="pill" data-group="ranking">Por ranking</button>
       </div>
 
       <div class="pill-bar" id="viewModeBar">
@@ -556,6 +557,7 @@
         <input type="text" id="searchInput" placeholder="Buscar perfume..." />
       </div>
       <button class="btn-action primary" id="addBtn">+ Agregar</button>
+      <button class="btn-action" id="photoHelperBtn" title="Ir uno por uno por los perfumes sin foto">📷 Sin foto</button>
       <button class="btn-action" id="exportBtn" title="Descargar JSON actualizado para GitHub">Exportar JSON</button>
     </div>
   </header>
@@ -665,8 +667,12 @@
             <input type="text" id="fFondo" />
           </div>
           <div class="form-field full">
-            <label>URL de imagen (opcional)</label>
-            <input type="url" id="fImagen" placeholder="https://..." />
+            <label>URL de imagen principal (Opción A)</label>
+            <input type="url" id="fImagen" placeholder="https://... (o img/naxos.png)" />
+          </div>
+          <div class="form-field full">
+            <label>URL de imagen alternativa (Opción B - opcional)</label>
+            <input type="url" id="fImagen2" placeholder="https://... (para comparar y elegir cuál dejar)" />
           </div>
           <div class="form-field full">
             <label>Observación personal</label>
@@ -878,6 +884,42 @@
         return;
       }
 
+      // Ranking view (ordered from highest score to lowest)
+      if (state.groupBy === 'ranking') {
+        const sortedByScore = [...list].sort((a, b) => {
+          const sa = a.puntaje !== null ? a.puntaje : -1;
+          const sb = b.puntaje !== null ? b.puntaje : -1;
+          if (sb !== sa) return sb - sa;
+          return (b.precio || 0) - (a.precio || 0);
+        });
+        container.innerHTML = `
+          <section class="section">
+            <div class="section-header">
+              <h2>🏆 Ranking por puntaje</h2>
+              <span class="section-count">${sortedByScore.length}</span>
+            </div>
+            <div class="shelf-grid">
+              ${sortedByScore.map((p, idx) => `
+                <article class="bottle-card ${state.selectedId === p.id ? 'selected' : ''}" data-id="${p.id}">
+                  <div style="font-size:0.7rem;font-weight:700;color:var(--accent);background:var(--accent-soft);padding:2px 8px;border-radius:999px;margin-bottom:6px;">
+                    #${idx + 1} ${p.puntaje !== null ? '· ★ ' + p.puntaje.toFixed(1) : '· S/P'}
+                  </div>
+                  <div class="bottle-visual">${bottleSVG(p)}</div>
+                  <div class="card-brand">${p.marca} · ${p.concentracion}</div>
+                  <div class="card-name">${p.nombre}</div>
+                  <div class="card-sub">${p.tipo}${p.precio ? ' · $' + p.precio : ''}</div>
+                  <span class="status-badge ${statusClass(p.estado)}">${statusLabel(p.estado)}</span>
+                </article>
+              `).join('')}
+            </div>
+          </section>
+        `;
+        container.querySelectorAll('.bottle-card').forEach(card => {
+          card.onclick = () => openDrawer(Number(card.dataset.id));
+        });
+        return;
+      }
+
       // Shelf view grouped
       const groups = {};
       list.forEach(p => {
@@ -896,7 +938,7 @@
       });
 
       container.innerHTML = sortedKeys.map(key => {
-        const items = groups[key];
+        const items = [...groups[key]].sort((a, b) => (b.puntaje ?? -1) - (a.puntaje ?? -1));
         const title = state.groupBy === 'tipo'
           ? `${(SEASON_META[key]?.icon || '')} ${(SEASON_META[key]?.title || key)}`
           : key;
@@ -983,17 +1025,43 @@
           </div>
         </div>
 
+        ${(p.imagen && p.imagen2) ? `
+        <div class="drawer-section">
+          <div class="drawer-section-title">Comparar opciones de foto</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+            <div style="text-align:center;background:var(--surface-soft);padding:10px;border-radius:12px;border:2px solid var(--accent);">
+              <img src="${p.imagen}" alt="Opción A" style="height:80px;object-fit:contain;margin-bottom:6px;" />
+              <div style="font-size:0.72rem;font-weight:700;color:var(--accent);">En uso (Opción A)</div>
+            </div>
+            <div style="text-align:center;background:var(--surface-soft);padding:10px;border-radius:12px;border:1px solid var(--border);">
+              <img src="${p.imagen2}" alt="Opción B" style="height:80px;object-fit:contain;margin-bottom:6px;" />
+              <button type="button" class="btn-action" id="swapImgBtn" style="margin-top:4px;font-size:0.72rem;padding:3px 10px;">Usar Opción B</button>
+            </div>
+          </div>
+        </div>` : ''}
+
         <div class="drawer-section">
           <div class="drawer-section-title">Observación personal</div>
           <div class="obs-card">${p.observacion || 'Sin observaciones.'}</div>
         </div>
 
-        <div class="drawer-actions">
-          <button class="btn-action primary" id="editPerfumeBtn">Editar</button>
+        <div class="drawer-actions" style="flex-wrap:wrap;">
+          <button class="btn-action primary" id="editPerfumeBtn">Editar / Poner foto</button>
+          <a class="btn-action" target="_blank" rel="noopener" href="https://www.google.com/search?tbm=isch&q=${encodeURIComponent(p.marca + ' ' + p.nombre + ' perfume bottle png')}">Buscar foto ↗</a>
           <button class="btn-action" id="deletePerfumeBtn" style="color:var(--red)">Eliminar</button>
         </div>
       `;
 
+      const swapBtn = document.getElementById('swapImgBtn');
+      if (swapBtn) {
+        swapBtn.onclick = () => {
+          const tmp = p.imagen;
+          p.imagen = p.imagen2;
+          p.imagen2 = tmp;
+          saveData();
+          openDrawer(p.id);
+        };
+      }
       document.getElementById('editPerfumeBtn').onclick = () => openModal(p);
       document.getElementById('deletePerfumeBtn').onclick = () => {
         if (confirm(`¿Eliminar ${p.marca} ${p.nombre}?`)) {
@@ -1032,6 +1100,7 @@
       document.getElementById('fCorazon').value = item ? item.corazon.join('; ') : '';
       document.getElementById('fFondo').value = item ? item.fondo.join('; ') : '';
       document.getElementById('fImagen').value = item ? (item.imagen || '') : '';
+      document.getElementById('fImagen2').value = item ? (item.imagen2 || '') : '';
       document.getElementById('fObservacion').value = item ? item.observacion : '';
       document.getElementById('modalBackdrop').classList.add('open');
     }
@@ -1059,6 +1128,7 @@
         corazon: document.getElementById('fCorazon').value.split(';').map(s => s.trim()).filter(Boolean),
         fondo: document.getElementById('fFondo').value.split(';').map(s => s.trim()).filter(Boolean),
         imagen: document.getElementById('fImagen').value.trim(),
+        imagen2: document.getElementById('fImagen2').value.trim(),
         observacion: document.getElementById('fObservacion').value.trim()
       };
       if (idVal) {
@@ -1157,6 +1227,16 @@
         }
       };
     }
+
+    document.getElementById('photoHelperBtn').onclick = () => {
+      const sinFoto = perfumes.filter(p => !p.imagen);
+      if (!sinFoto.length) {
+        alert('¡Todos los perfumes de tu lista ya tienen imagen asignada!');
+        return;
+      }
+      const next = sinFoto[0];
+      openDrawer(next.id);
+    };
 
     document.getElementById('exportBtn').onclick = () => {
       const blob = new Blob([JSON.stringify(perfumes, null, 2)], { type: 'application/json' });
