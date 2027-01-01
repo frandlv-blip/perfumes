@@ -515,6 +515,130 @@
       margin-top: 14px;
     }
 
+
+    /* Fragrantica-style Details */
+    .fragrantica-accords {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      align-items: center;
+    }
+    .accord-bar {
+      height: 22px;
+      border-radius: 5px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      font-size: 0.74rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      text-shadow: 0 1px 2px rgba(0,0,0,0.28);
+      transition: transform 0.15s ease;
+    }
+    .accord-bar:hover { transform: scale(1.02); }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .kpi-card {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 8px;
+      text-align: center;
+    }
+    .kpi-val {
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 2px;
+    }
+    .kpi-lbl {
+      font-size: 0.68rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .season-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .season-cell {
+      background: var(--surface-soft);
+      border-radius: 10px;
+      padding: 6px 6px 7px;
+      text-align: center;
+    }
+    .season-cell-top {
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+    .season-cell-pct {
+      font-size: 0.68rem;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+    .mini-track {
+      height: 6px;
+      background: #e1e7e3;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .mini-fill {
+      height: 100%;
+      border-radius: 999px;
+    }
+
+    .note-grid {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+    }
+    .note-card {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 6px 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: var(--text);
+    }
+    .note-emoji {
+      font-size: 1rem;
+      line-height: 1;
+    }
+
+    .daynight-wrap {
+      margin-top: 10px;
+    }
+    .daynight-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.76rem;
+      font-weight: 600;
+      margin-bottom: 5px;
+    }
+    .daynight-bar {
+      height: 10px;
+      border-radius: 999px;
+      overflow: hidden;
+      display: flex;
+      background: #e1e7e3;
+    }
+
     @media (max-width: 720px) {
       .topbar { padding: 10px 14px; }
       .main { padding: 14px; }
@@ -723,6 +847,109 @@
     };
 
     const STATUS_ORDER = ['EN USO', 'POR LLEGAR', 'POR EVALUAR', 'EN DESUSO', 'DESCARTADO'];
+
+
+    // --- Fragrantica-style inference helpers ---
+    const ACCORD_RULES = [
+      { key: 'cítrico',         color: '#d4b429', words: ['limón','lima','bergamota','naranja','pomelo','mandarina','cidra','yuzu','cítric'] },
+      { key: 'aromático',       color: '#2d9d82', words: ['lavanda','romero','albahaca','salvia','tomillo','menta','enebro','esclarea','laurel','hierba','herbal','ciprés','geranio','gálbano'] },
+      { key: 'dulce',           color: '#d94d66', words: ['vainilla','caramelo','toffee','praliné','azúcar','miel','haba tonka','chocolate','cacao','dátil','almendra'] },
+      { key: 'especiado cálido',color: '#c45a28', words: ['canela','nuez moscada','cardamomo','clavo','comino','azafrán','pimienta rosa','jengibre'] },
+      { key: 'especiado fresco',color: '#6e9e35', words: ['pimienta negra','pimienta blanca','cilantro','hinojo','aldehíd'] },
+      { key: 'amaderado',       color: '#7a4b2a', words: ['cedro','sándalo','roble','madera','vetiver','pachulí','gaiac','secuoya','papiro','akigalawood'] },
+      { key: 'ambarado',        color: '#b8732a', words: ['ámbar','benjuí','ládano','mirra','incienso','olíbano','resina','bálsamo','amberwood'] },
+      { key: 'afrutado',        color: '#e0673e', words: ['manzana','pera','piña','mango','durazno','fresa','frambuesa','ciruela','guayaba','maracuyá','sandía','melón','arándano','frutos','grosella','higo','coco','pitahaya'] },
+      { key: 'floral',          color: '#a36bb5', words: ['rosa','jazmín','iris','violeta','flor','azahar','neroli','ylang','lirio','loto','osmanto','heliotropo','campanilla'] },
+      { key: 'tabaco / cuero',  color: '#634935', words: ['tabaco','cuero','gamuza','castóreo'] },
+      { key: 'oud',             color: '#4a3525', words: ['oud'] },
+      { key: 'licoroso',        color: '#8f3f4a', words: ['coñac','ron','whisky','bourbon','licor'] },
+      { key: 'marino / fresco', color: '#3b8ec2', words: ['marina','marino','ozónica','acuátic','té negro','ambroxan','ambrofix'] },
+      { key: 'almizclado',      color: '#9e8da8', words: ['almizcle','musgo','cachemira','ambreta','leche'] }
+    ];
+
+    function inferAccords(p) {
+      const allText = [...(p.salida||[]), ...(p.corazon||[]), ...(p.fondo||[])].join(' ').toLowerCase();
+      const scores = [];
+      ACCORD_RULES.forEach(rule => {
+        let count = 0;
+        rule.words.forEach(w => {
+          if (allText.includes(w)) count += 1;
+        });
+        if (count > 0) scores.push({ name: rule.key, color: rule.color, score: count });
+      });
+      if (!scores.length) {
+        return [
+          { name: 'aromático', color: '#2d9d82', pct: 85 },
+          { name: 'amaderado', color: '#7a4b2a', pct: 68 }
+        ];
+      }
+      scores.sort((a, b) => b.score - a.score);
+      const top = scores.slice(0, 6);
+      const maxS = top[0].score;
+      return top.map((item, i) => ({
+        name: item.name,
+        color: item.color,
+        pct: Math.max(38, Math.round((item.score / maxS) * 100 - i * 4))
+      }));
+    }
+
+    function noteEmoji(note) {
+      const n = note.toLowerCase();
+      if (n.includes('limón') || n.includes('lima') || n.includes('cidra')) return '🍋';
+      if (n.includes('naranja') || n.includes('mandarina') || n.includes('pomelo') || n.includes('bergamota')) return '🍊';
+      if (n.includes('manzana')) return '🍎';
+      if (n.includes('pera')) return '🍐';
+      if (n.includes('piña')) return '🍍';
+      if (n.includes('mango')) return '🥭';
+      if (n.includes('durazno')) return '🍑';
+      if (n.includes('fresa') || n.includes('frambuesa') || n.includes('frutos') || n.includes('arándano')) return '🍓';
+      if (n.includes('cereza') || n.includes('grosella') || n.includes('ciruela')) return '🍒';
+      if (n.includes('coco')) return '🥥';
+      if (n.includes('sandía') || n.includes('melón')) return '🍉';
+      if (n.includes('menta') || n.includes('albahaca') || n.includes('salvia') || n.includes('romero') || n.includes('tomillo') || n.includes('pachulí') || n.includes('laurel')) return '🌿';
+      if (n.includes('lavanda')) return '💜';
+      if (n.includes('rosa')) return '🌹';
+      if (n.includes('jazmín') || n.includes('flor') || n.includes('azahar') || n.includes('neroli') || n.includes('iris') || n.includes('violeta') || n.includes('lirio')) return '🌸';
+      if (n.includes('canela') || n.includes('cardamomo') || n.includes('pimienta') || n.includes('azafrán') || n.includes('jengibre') || n.includes('nuez') || n.includes('clavo') || n.includes('comino')) return '🌶️';
+      if (n.includes('vainilla') || n.includes('caramelo') || n.includes('toffee') || n.includes('praliné') || n.includes('azúcar')) return '🍦';
+      if (n.includes('miel')) return '🍯';
+      if (n.includes('café')) return '☕';
+      if (n.includes('cacao') || n.includes('chocolate')) return '🍫';
+      if (n.includes('coñac') || n.includes('ron') || n.includes('whisky') || n.includes('bourbon') || n.includes('licor')) return '🥃';
+      if (n.includes('tabaco')) return '🍂';
+      if (n.includes('cuero') || n.includes('gamuza')) return '🧥';
+      if (n.includes('marina') || n.includes('marino') || n.includes('ozónic') || n.includes('acuátic')) return '🌊';
+      if (n.includes('ámbar') || n.includes('benjuí') || n.includes('resina') || n.includes('ládano') || n.includes('mirra')) return '✨';
+      if (n.includes('incienso') || n.includes('olíbano')) return '💨';
+      if (n.includes('cedro') || n.includes('sándalo') || n.includes('roble') || n.includes('madera') || n.includes('oud') || n.includes('vetiver') || n.includes('palo santo')) return '🪵';
+      if (n.includes('almizcle') || n.includes('musgo') || n.includes('cachemira')) return '☁️';
+      if (n.includes('leche')) return '🥛';
+      if (n.includes('té')) return '🍵';
+      return '•';
+    }
+
+    function inferDurationProfile(p) {
+      const map = {
+        'MUY ALTA': { hours: '10+ h', sillage: 'Enorme', lonPct: 96, silPct: 95 },
+        'ALTA':     { hours: '8-9 h', sillage: 'Fuerte', lonPct: 82, silPct: 80 },
+        'MEDIA':    { hours: '6-7 h', sillage: 'Moderada', lonPct: 64, silPct: 60 },
+        'NORMAL':   { hours: '5-6 h', sillage: 'Moderada', lonPct: 54, silPct: 52 },
+        'BAJA':     { hours: '3-4 h', sillage: 'Íntima', lonPct: 35, silPct: 32 },
+        'SIN DATOS':{ hours: '—',     sillage: '—', lonPct: 0, silPct: 0 }
+      };
+      return map[p.proyeccion] || map['SIN DATOS'];
+    }
+
+    function inferSeasonAndDay(p) {
+      const profiles = {
+        'VERANO/PRIMAVERA': { day: 72, night: 28, inv: 10, pri: 34, ver: 40, oto: 16 },
+        'NOCHE/FRESCA':     { day: 25, night: 75, inv: 28, pri: 22, ver: 14, oto: 36 },
+        'OTOÑO/INVIERNO':   { day: 35, night: 65, inv: 42, pri: 10, ver: 6,  oto: 42 },
+        'INVIERNO/FRIO':    { day: 30, night: 70, inv: 48, pri: 8,  ver: 4,  oto: 40 },
+        'SIN CATEGORIA':    { day: 50, night: 50, inv: 25, pri: 25, ver: 25, oto: 25 }
+      };
+      return profiles[p.tipo] || profiles['SIN CATEGORIA'];
+    }
 
     function bottleSVG(item) {
       if (item.imagen) {
@@ -978,6 +1205,13 @@
       const proyPct = { 'MUY ALTA': 100, 'ALTA': 80, 'MEDIA': 60, 'NORMAL': 50, 'BAJA': 30, 'SIN DATOS': 0 }[p.proyeccion] || 0;
       const scorePct = p.puntaje !== null ? p.puntaje * 10 : 0;
 
+      const accords = inferAccords(p);
+      const dur = inferDurationProfile(p);
+      const occ = inferSeasonAndDay(p);
+      const renderNoteCards = (arr) => arr.length
+        ? arr.map(n => `<span class="note-card"><span class="note-emoji">${noteEmoji(n)}</span>${n}</span>`).join('')
+        : '<span class="drawer-meta">Sin datos</span>';
+
       document.getElementById('drawerBody').innerHTML = `
         <div class="drawer-hero">
           <div class="drawer-hero-visual">${bottleSVG(p)}</div>
@@ -986,8 +1220,30 @@
             <div class="drawer-name">${p.nombre}</div>
             <div class="drawer-meta">${p.concentracion} · ${p.ml || '?'} ml ${p.precio ? '· USD $' + p.precio : ''}</div>
             <div class="drawer-meta">Inspiración: <strong>${p.inspiracion || 'OG'}</strong></div>
-            <div class="drawer-score">${p.puntaje !== null ? `Puntaje personal: <strong>${p.puntaje.toFixed(1)} / 10</strong>` : 'Sin puntaje aún'}</div>
+            <div class="drawer-score">${p.puntaje !== null ? `Puntaje personal: <strong>★ ${p.puntaje.toFixed(1)} / 10</strong>` : 'Sin puntaje aún'}</div>
             <span class="status-badge ${statusClass(p.estado)}">${statusLabel(p.estado)}</span>
+          </div>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-val">${p.puntaje !== null ? '★ ' + p.puntaje.toFixed(1) : '—'}</div>
+            <div class="kpi-lbl">Puntaje</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-val">⏳ ${dur.hours}</div>
+            <div class="kpi-lbl">Duración est.</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-val">💨 ${dur.sillage}</div>
+            <div class="kpi-lbl">Estela / Proy.</div>
+          </div>
+        </div>
+
+        <div class="drawer-section">
+          <div class="drawer-section-title">Acordes principales</div>
+          <div class="fragrantica-accords">
+            ${accords.map(a => `<div class="accord-bar" style="width:${a.pct}%;background:${a.color}">${a.name}</div>`).join('')}
           </div>
         </div>
 
@@ -995,33 +1251,51 @@
           <div class="drawer-section-title">Pirámide olfativa</div>
           <div class="pyramid-group">
             <div class="pyramid-label">Notas de salida</div>
-            <div class="notes-pills">${p.salida.length ? p.salida.map(n => `<span class="note-pill">${n}</span>`).join('') : '<span class="drawer-meta">Sin datos</span>'}</div>
+            <div class="note-grid">${renderNoteCards(p.salida)}</div>
           </div>
           <div class="pyramid-group">
             <div class="pyramid-label">Notas de corazón</div>
-            <div class="notes-pills">${p.corazon.length ? p.corazon.map(n => `<span class="note-pill">${n}</span>`).join('') : '<span class="drawer-meta">Sin datos</span>'}</div>
+            <div class="note-grid">${renderNoteCards(p.corazon)}</div>
           </div>
           <div class="pyramid-group">
             <div class="pyramid-label">Notas de fondo</div>
-            <div class="notes-pills">${p.fondo.length ? p.fondo.map(n => `<span class="note-pill">${n}</span>`).join('') : '<span class="drawer-meta">Sin datos</span>'}</div>
+            <div class="note-grid">${renderNoteCards(p.fondo)}</div>
           </div>
         </div>
 
         <div class="drawer-section">
-          <div class="drawer-section-title">Desempeño y ocasión</div>
-          <div class="bar-row">
-            <span class="bar-label">Puntaje</span>
-            <div class="bar-track"><div class="bar-fill" style="width:${scorePct}%;background:var(--accent)"></div></div>
-            <strong>${p.puntaje !== null ? p.puntaje.toFixed(1) : '-'}</strong>
+          <div class="drawer-section-title">Cuándo usarlo (perfil estimado)</div>
+          <div class="daynight-wrap">
+            <div class="daynight-labels">
+              <span>☀️ Día ${occ.day}%</span>
+              <span>${occ.night}% Noche 🌙</span>
+            </div>
+            <div class="daynight-bar">
+              <div style="width:${occ.day}%;background:#f0b429"></div>
+              <div style="width:${occ.night}%;background:#3f51b5"></div>
+            </div>
           </div>
-          <div class="bar-row">
-            <span class="bar-label">Proyección</span>
-            <div class="bar-track"><div class="bar-fill" style="width:${proyPct}%;background:#e0a444"></div></div>
-            <span style="font-size:0.75rem;color:var(--muted);min-width:60px;text-align:right">${p.proyeccion}</span>
-          </div>
-          <div class="bar-row">
-            <span class="bar-label">Estación</span>
-            <strong>${p.tipo}</strong>
+          <div class="season-grid">
+            <div class="season-cell">
+              <div class="season-cell-top">❄️ Inv.</div>
+              <div class="mini-track"><div class="mini-fill" style="width:${occ.inv}%;background:#5c9ce6"></div></div>
+              <div class="season-cell-pct">${occ.inv}%</div>
+            </div>
+            <div class="season-cell">
+              <div class="season-cell-top">🌸 Pri.</div>
+              <div class="mini-track"><div class="mini-fill" style="width:${occ.pri}%;background:#66bb6a"></div></div>
+              <div class="season-cell-pct">${occ.pri}%</div>
+            </div>
+            <div class="season-cell">
+              <div class="season-cell-top">☀️ Ver.</div>
+              <div class="mini-track"><div class="mini-fill" style="width:${occ.ver}%;background:#ffa726"></div></div>
+              <div class="season-cell-pct">${occ.ver}%</div>
+            </div>
+            <div class="season-cell">
+              <div class="season-cell-top">🍂 Oto.</div>
+              <div class="mini-track"><div class="mini-fill" style="width:${occ.oto}%;background:#ef6c3b"></div></div>
+              <div class="season-cell-pct">${occ.oto}%</div>
+            </div>
           </div>
         </div>
 
